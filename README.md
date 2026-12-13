@@ -1,2 +1,2 @@
 # portfolio
-A Flask based web application to manage investment portfolios in USD and INR
+This Flask web application manages investment portfolios in USD and ₹
