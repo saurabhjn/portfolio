@@ -199,7 +199,7 @@
 </table>
 {% else %}
 <div class="alert alert-info" role="alert">
-    No transactions found for {{ investment.investment_name }}. <a
+    {{ investment.investment_name }} has 0 transactions. <a
         href="{{ url_for('add_transaction', investment_name=investment.investment_name) }}" class="alert-link">Add one
         now!</a>
 </div>
