@@ -51,7 +51,7 @@
                 </div>
                 {% else %}
                 <div class="text-success text-center">
-                    <div class="small fw-bold">Start Retirement Today!</div>
+                    <div class="small fw-bold">Start Retirement Today</div>
                     <div class="small">You have a surplus of {{ (current_portfolio - required_corpus) |
                         format_currency(Currency.USD) }}</div>
                 </div>
@@ -91,7 +91,7 @@
                     </table>
                 </div>
                 {% else %}
-                <p class="small text-muted mb-0">No retirement expenses defined. Using default placeholder assumptions.
+                <p class="small text-muted mb-0">Retirement expenses are unset. Default placeholder assumptions apply.
                 </p>
                 {% endif %}
             </div>
