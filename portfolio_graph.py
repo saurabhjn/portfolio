@@ -56,9 +56,9 @@ def get_last_known_price(ticker: str, date: datetime.date,
                          max_lookback_days: int = 400) -> Optional[Decimal]:
     """Most recent cached price for ``ticker`` on or before ``date``.
 
-    Used to carry a price forward when a live/historical lookup fails (e.g. API
-    throttling). Reads only the existing cache — never hits the network — so a
-    missing point holds the line flat instead of collapsing to cost basis.
+    Reuses the prior price when a current or historical lookup fails (e.g.
+    API throttling). Reads only the cache without network calls, so a
+    missing point repeats the prior price instead of using cost basis.
     """
     from api_calls import rate_cache
 
@@ -140,7 +140,7 @@ def flush_rate_cache() -> None:
     save_rate_cache(RATE_CACHE_FILE, rate_cache)
 
 def get_historical_usd_inr_rate(date: datetime.date) -> Optional[Decimal]:
-    """Get historical USD to INR rate with caching."""
+    """Gets historical USD to ₹ rate with caching."""
     from api_calls import rate_cache, save_rate_cache, RATE_CACHE_FILE
     import sys
     
@@ -165,10 +165,10 @@ def get_historical_usd_inr_rate(date: datetime.date) -> Optional[Decimal]:
 
 
 def _is_reinvested_dividend(transaction: Transaction) -> bool:
-    """True for a dividend gain entry whose cash became a "Reinvest Shares" lot.
+    """Returns True for a dividend gain entry reinvested as a "Reinvest Shares" lot.
 
-    The lot already holds that money as units valued at market. Counting the
-    gain entry as well counts the dividend twice.
+    The lot already includes that amount as units valued at market. Counting
+    the gain entry as well counts the dividend twice.
     """
     return "reinvest" in (transaction.description or "").lower()
 
@@ -207,9 +207,9 @@ def calculate_portfolio_value_on_date(
                     holdings += transaction.buy_quantity
                     cost_basis += transaction.buy_quantity * transaction.buy_rate
                 elif transaction.buy_rate:
-                    # A payment that does not carry units (cash balance,
-                    # premium, capital call). The index page treats it the
-                    # same way.
+                    # A payment that does not have units (cash balance,
+                    # premium, capital call). The index page treats it the same
+                    # way.
                     flat_amount += transaction.buy_rate
                     cost_basis += transaction.buy_rate
 
@@ -221,7 +221,7 @@ def calculate_portfolio_value_on_date(
                     if transaction.buy_rate:
                         cost_basis -= sale.sell_quantity * transaction.buy_rate
                 elif sale.sell_rate:
-                    # A payout or return of capital that does not carry units.
+                    # A payout or return of capital that does not have units.
                     flat_amount -= sale.sell_rate
                     cost_basis -= sale.sell_rate
 
@@ -241,9 +241,9 @@ def calculate_portfolio_value_on_date(
             else:
                 rate = None
 
-            # If the live/historical lookup came back empty (typically API
-            # throttling), carry the last known price forward rather than
-            # collapsing this day to cost basis, which paints a false spike.
+            # If the current or historical lookup does not return a price
+            # (typically API throttling), reuse the last known price instead of
+            # using cost basis, which creates a false spike.
             if rate is None and investment.ticker:
                 rate = get_last_known_price(investment.ticker, target_date)
 
@@ -267,7 +267,7 @@ REINVEST_WINDOW_DAYS = 45
 
 def _price_on(investment: Investment, date: datetime.date,
               current_rates: Dict[str, Decimal], is_today: bool) -> Optional[Decimal]:
-    """Price of a ticker investment on ``date`` (today's live rate when is_today)."""
+    """Price of a ticker investment on ``date`` (current rate when is_today)."""
     if is_today:
         rate = current_rates.get(investment.investment_name)
         if rate:
@@ -288,15 +288,15 @@ def _attribute_sale_proceeds(
     transactions_data: Dict[str, List[Transaction]],
     sold_investment: Investment,
 ) -> List[dict]:
-    """Where the proceeds of each sale of ``sold_investment`` went.
+    """Maps the proceeds of each sale of ``sold_investment``.
 
     Every sale is matched to the ordinary purchases (not dividend
     reinvestments) of other same-currency ticker investments made within
     REINVEST_WINDOW_DAYS after the sale, earliest purchase first. Each
-    purchase absorbs proceeds up to its own amount and is funded only once.
+    purchase matches proceeds up to its own amount and is funded only once.
     Proceeds left unmatched count as cash at par.
 
-    Returns one record per sale:
+    Returns one dict per sale:
       {"date", "shares", "proceeds",
        "legs": [(investment, purchase_date, amount)], "cash"}
     """
@@ -544,8 +544,8 @@ def prepare_chart_data(snapshots: List[PortfolioSnapshot], usd_to_inr_rate: Deci
     
     for i, snapshot in enumerate(snapshots):
         # Use current rate for today, historical for past dates. The same rate
-        # is applied to value, cost basis, and the counterfactual line so the lines
-        # stay FX-consistent and their gap reflects real gains, not FX drift.
+        # applies to value, cost basis, and the counterfactual line so the lines
+        # remain FX-consistent and their gap reflects real gains, not FX drift.
         if snapshot.date == datetime.date.today():
             historical_rate = usd_to_inr_rate
         else:
