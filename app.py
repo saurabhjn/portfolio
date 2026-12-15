@@ -170,15 +170,14 @@ def save_encrypted_data():
 
 @app.before_request
 def _sync_state_from_disk():
-    """Keep in-memory globals in sync with the encrypted files on every request.
+    """Sync in-memory globals with the encrypted files on every request.
 
-    The decrypted data is held in module globals loaded at login and mutated in
-    place. With more than one worker each process keeps its own snapshot, so a
-    refresh bounces between divergent copies ("old values come and go") and any
-    restart (e.g. the --reload watcher firing when a save rewrites data/*.enc)
-    wipes the snapshot. Re-reading when the files change keeps every worker in
-    sync and survives restarts. The mtime check keeps the no-change case free:
-    decryption only runs after a write.
+    Module globals store the decrypted data loaded at login and mutated in
+    place. With more than one worker, each process has its own snapshot, so a
+    refresh alternates between divergent copies ("old values come and go") and
+    any restart (e.g. --reload firing when a save rewrites data/*.enc) clears
+    the snapshot. Re-reading on file changes syncs all workers and handles
+    restarts. The mtime check skips decryption when files are unchanged.
     """
     global _state_mtimes
     if request.endpoint == "static":
@@ -364,7 +363,7 @@ def login():
             flash("Encrypted files not found. Please run migrate_to_encrypted.py first.", "warning")
             return render_template("login.html", show_migration_warning=True)
         else:
-            flash("No data files found.", "danger")
+            flash("Data files not found.", "danger")
             return render_template("login.html")
     
     if request.method == "POST":
@@ -372,7 +371,7 @@ def login():
         if load_encrypted_data(password):
             session['unlocked'] = True
             session['password'] = password
-            flash("Data unlocked successfully!", "success")
+            flash("Data unlocked successfully.", "success")
             return redirect(url_for("index"))
         else:
             flash("Incorrect password or corrupted data.", "danger")
@@ -494,8 +493,8 @@ def index():
             metrics["current_value"]
         )
 
-        # Tag exited investments with tiny residuals (rounding errors)
-        # We consider < 0.05 units and < $1/₹1 as effectively exited.
+        # Tag exited investments with tiny residuals (rounding errors). Treat <
+        # 0.05 units and < $1/₹1 as effectively exited.
         is_exited = metrics["remaining_quantity"] < Decimal("0.05") and (metrics["current_value"] is None or metrics["current_value"] < Decimal("1.0"))
 
         portfolio_data.append(
@@ -681,7 +680,7 @@ def add_investment():
         investments.append(new_investment)
         save_encrypted_data()
         flash(
-            f"Investment '{new_investment.investment_name}' added successfully!",
+            f"Investment '{new_investment.investment_name}' added successfully.",
             "success",
         )
         return redirect(url_for("index"))
@@ -714,7 +713,7 @@ def edit_investment(investment_index):
 
         save_encrypted_data()
         flash(
-            f"Investment '{investment_to_edit.investment_name}' updated successfully!",
+            f"Investment '{investment_to_edit.investment_name}' updated successfully.",
             "success",
         )
         return redirect(url_for("index"))
@@ -835,7 +834,7 @@ def add_transaction(investment_name=None):
             new_transaction
         )
         save_encrypted_data()
-        flash(f"Transaction added for {investment_name_from_form}!", "success")
+        flash(f"Transaction added for {investment_name_from_form}.", "success")
         return redirect(
             url_for("view_transactions", investment_name=investment_name_from_form)
         )
@@ -902,7 +901,7 @@ def edit_transaction(investment_name, transaction_index):
             )
 
         save_encrypted_data()
-        flash(f"Transaction updated for {new_investment_name}!", "success")
+        flash(f"Transaction updated for {new_investment_name}.", "success")
         return redirect(
             url_for("view_transactions", investment_name=new_investment_name)
         )
@@ -943,7 +942,7 @@ def delete_transaction(investment_name, transaction_index):
 
     transactions_data[investment_name].remove(sorted_transactions[transaction_index])
     save_encrypted_data()
-    flash(f"Transaction for {investment_name} deleted!", "info")
+    flash(f"Transaction for {investment_name} deleted.", "info")
     return redirect(url_for("view_transactions", investment_name=investment_name))
 
 
@@ -1126,7 +1125,7 @@ def add_expense():
         )
         expenses.append(new_expense)
         save_encrypted_data()
-        flash(f"Expense '{new_expense.name}' added successfully!", "success")
+        flash(f"Expense '{new_expense.name}' added successfully.", "success")
         return redirect(url_for("expenses_list"))
     return render_template("form_page.html", form=form, title="Add a New Expense")
 
@@ -1153,7 +1152,7 @@ def edit_expense(expense_index):
         expense_to_edit.end_date = form.end_date.data
 
         save_encrypted_data()
-        flash(f"Expense '{expense_to_edit.name}' updated successfully!", "success")
+        flash(f"Expense '{expense_to_edit.name}' updated successfully.", "success")
         return redirect(url_for("expenses_list"))
 
     # Pre-populate form
@@ -1177,7 +1176,7 @@ def delete_expense(expense_index):
 
     expenses.pop(expense_index)
     save_encrypted_data()
-    flash("Expense deleted!", "info")
+    flash("Expense deleted.", "info")
     return redirect(url_for("expenses_list"))
 
 
@@ -1203,8 +1202,8 @@ def retirement_projection():
     
     us_xirr = calculate_xirr_from_cash_flows(usd_ticker_cash_flows)
     # Pre-Retirement Real Growth default: the portfolio's nominal USD return
-    # (XIRR) minus US inflation, so the "real" label is honest. The 7% fallback
-    # (used when XIRR can't be computed) is already a real figure.
+    # (XIRR) minus US inflation, so the "real" label is accurate. The 7%
+    # fallback (used when XIRR cannot be computed) is already a real figure.
     US_INFLATION = Decimal("0.025")
     us_xirr_dec = ((us_xirr / Decimal("100")) - US_INFLATION) if us_xirr is not None else Decimal("0.07")
 
@@ -1230,11 +1229,11 @@ def retirement_projection():
     medical_real_growth = Decimal(medical_growth_param) / 100 if medical_growth_param else Decimal("0.07")
     medical_growth_monthly = (Decimal("1") + medical_real_growth) ** (Decimal("1") / Decimal("12")) - Decimal("1")
 
-    # Whether education expenses should be included in the NPV target.
-    # Default: on (checkbox unchecked only when the user explicitly submits "off").
-    # HTML form convention: checkbox sends its value when checked, nothing when
-    # unchecked. We use a hidden marker so we can distinguish "form submitted
-    # with box unchecked" from "form never submitted".
+    # Whether education expenses should be included in the NPV target. Default: on
+    # (checkbox unchecked only when the user explicitly submits "off"). HTML form
+    # convention: a checkbox sends its value when checked and omits it when
+    # unchecked. A hidden marker distinguishes "form submitted with box unchecked"
+    # from "form never submitted".
     if request.args.get('form_submitted'):
         include_education = request.args.get('include_education') == 'on'
     else:
@@ -1339,8 +1338,8 @@ def retirement_projection():
     early_end_m = max(0, (early_until_year - start_date.year) * 12 - (start_date.month - 1))
     monthly_targets = [Decimal(0)] * projection_months
     for m_idx in range(projection_months):
-        # The medical corpus must keep pace with medical (not just general)
-        # inflation, so it grows in real terms at the medical rate too.
+        # The medical corpus must match medical (not just general) inflation,
+        # so it grows in real terms at the medical rate too.
         npv = medical_corpus_usd * (Decimal("1") + medical_growth_monthly) ** m_idx
         # The aggressive rate applies until early_end_m (absolute), so how much of
         # it a candidate retirement at m_idx gets depends on m_idx.
@@ -1389,8 +1388,8 @@ def retirement_projection():
         # Growth & Retirement Check
         is_retired = (retirement_date is not None and current_m_date >= retirement_date)
         
-        # If not already retired, check if we hit the target THIS month
-        # Target is now dynamic based on remaining liabilities (NPV)
+        # If not already retired, check if the corpus meets the target THIS
+        # month. Target is now dynamic based on remaining liabilities (NPV).
         if retirement_date is None and active_portfolio >= monthly_targets[m_idx]:
             retirement_date = current_m_date
             is_retired = True
@@ -1534,7 +1533,7 @@ def portfolio_graph():
         snapshots = generate_portfolio_timeline(investments, transactions_data, current_rates, start_date, end_date)
         
         if not snapshots:
-            flash("No portfolio data available for graphing.", "warning")
+            flash("Portfolio data is not available for graphing.", "warning")
             return redirect(url_for("index"))
         
         # Prepare data for Chart.js
@@ -1550,7 +1549,7 @@ if __name__ == "__main__":
     # Create the data directory if it doesn't exist
     if not os.path.exists(DATA_DIR):
         os.makedirs(DATA_DIR)
-    #touch investment.json and transaction.json if they don't exist
+    # Creates investment.json and transaction.json if missing
     if not os.path.exists(DATA_FILE):
         open(DATA_FILE, 'a').close()
     if not os.path.exists(TRANSACTIONS_FILE):
