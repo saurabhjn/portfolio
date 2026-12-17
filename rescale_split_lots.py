@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""Rescale one investment's lots to post-split basis.
+"""Rescales one investment's lots to post-split basis.
 
 Usage:
     python rescale_split_lots.py "<investment name>" <factor> <split date YYYY-MM-DD>
     python rescale_split_lots.py "<investment name>" <factor> <split date> --dry-run
 
-Every lot with a quantity gets quantity * factor and rate / factor; every sale
-with a quantity gets the same. Gain entries and quantity-less entries are
-untouched. A quantity-less marker entry is appended to the lots. Price history
-from Yahoo is split-adjusted, and the graph values lots correctly only in
-post-split basis.
+Multiplies quantity by factor and divides rate by factor for every lot and sale
+with a quantity. Leaves gain entries and quantity-less entries unchanged, and
+appends a quantity-less marker entry to the lots. Price history from Yahoo is
+split-adjusted, so the graph shows correct lot values only in post-split basis.
 
-The password is read from data/.password if that file exists, otherwise
-prompted for. A timestamped backup of data/transactions.enc is written first.
+Reads the password from data/.password if that file exists; otherwise prompts
+for it. Writes a timestamped backup of data/transactions.enc first.
 """
 import getpass
 import json
@@ -51,7 +50,7 @@ def main() -> int:
         data = decrypt_data(json.load(f), password)
 
     if name not in data:
-        print(f"no investment named {name!r}; known names:")
+        print(f"Unknown investment {name!r}; known names:")
         for n in data:
             print("  ", n)
         return 1
@@ -85,7 +84,7 @@ def main() -> int:
     print(f"{changed} quantities/rates rescaled for {name!r}")
 
     if dry_run:
-        print("dry run: nothing written")
+        print("dry run: did not write")
         return 0
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
