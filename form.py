@@ -14,7 +14,7 @@ from model import Currency, ExpenseCategory, RecurrencePeriod
 
 
 class InvestmentForm(FlaskForm):
-    """Form for adding or editing an investment."""
+    """This form adds or edits an investment."""
 
     investment_name = StringField(
         "Investment Name", validators=[DataRequired(), Length(min=2, max=100)]
@@ -36,7 +36,7 @@ class InvestmentForm(FlaskForm):
 
 
 class TransactionForm(FlaskForm):
-    """Form for adding or editing a transaction."""
+    """This form adds or edits a transaction."""
 
     investment_name = SelectField("Investment", validators=[DataRequired()])
     buy_date = DateField(
@@ -55,7 +55,7 @@ class TransactionForm(FlaskForm):
     submit = SubmitField("Save Transaction")
 
     def __init__(self, *args, **kwargs):
-        # Custom __init__ to accept transaction data for validation
+        # This __init__ accepts transaction data for validation
         self.transactions_data = kwargs.pop("transactions_data", {})
         self.original_investment_name = kwargs.pop("original_investment_name", None)
         self.transaction_index = kwargs.pop("transaction_index", None)
@@ -63,8 +63,8 @@ class TransactionForm(FlaskForm):
 
     def validate(self, extra_validators=None):
         """
-        Custom validation to ensure that at least one complete group of fields
-        (buy, sell, or gain) is provided, and no group is partial.
+        Checks that at least one complete group of fields (buy, sell, or gain)
+        is provided, and rejects partial groups.
         """
         # Run parent validation first
         if not super().validate(extra_validators):
@@ -118,7 +118,7 @@ class TransactionForm(FlaskForm):
             )
             has_error = True
 
-        # New validation: Ensure sell_quantity does not exceed available quantity
+        # Checks that sell_quantity does not exceed available quantity
         if (
             self.sell_quantity.data is not None
             and self.sell_quantity.data > 0
@@ -136,7 +136,7 @@ class TransactionForm(FlaskForm):
 
 
 class SaleForm(FlaskForm):
-    """Form for adding or editing a single sale against a buy lot."""
+    """This form adds or edits a single sale against a buy lot."""
 
     sell_date = DateField("Sell/Payout Date", format="%Y-%m-%d", validators=[DataRequired()])
     sell_quantity = DecimalField(
@@ -148,7 +148,7 @@ class SaleForm(FlaskForm):
     submit = SubmitField("Save Sale")
 
     def __init__(self, *args, **kwargs):
-        # Caller may pass max_quantity so we can bound the sell_quantity to what's
+        # Caller may pass max_quantity to bound sell_quantity to the quantity
         # still available on the parent lot.
         self.max_quantity = kwargs.pop("max_quantity", None)
         super().__init__(*args, **kwargs)
@@ -170,7 +170,7 @@ class SaleForm(FlaskForm):
 
 
 class ExpenseForm(FlaskForm):
-    """Form for adding or editing an expense."""
+    """This form adds or edits an expense."""
 
     name = StringField(
         "Expense Name", validators=[DataRequired(), Length(min=2, max=100)]
