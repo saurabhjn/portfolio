@@ -52,7 +52,7 @@ def calculate_xirr_from_cash_flows(
     if len(cash_flows) < 2:
         return None
 
-    # Sort by date and separate into two lists for the xirr function
+    # Sorts by date into two lists for the xirr function
     cash_flows.sort(key=lambda item: item[0])
     dates, values = zip(*cash_flows)
 
@@ -61,8 +61,8 @@ def calculate_xirr_from_cash_flows(
         return None
 
     try:
-        # Calculate XIRR; pyxirr returns a float
-        # Convert Decimals to float for compatibility
+        # Calculates XIRR; pyxirr returns float Converts Decimals to float for
+        # compatibility
         float_values = [float(v) for v in values]
         result = pyxirr_calc(dates, float_values)
 
@@ -86,12 +86,12 @@ def calculate_investment_xirr(
     if not transactions and (current_value is None or current_value == 0):
         return None
 
-    # Generate the historical cash flows from transaction records
+    # Generates historical cash flows from transactions
     cash_flows = generate_cash_flows_from_transactions(transactions)
 
-    # Add the current market value of holdings as the final positive cash flow.
-    # The caller is responsible for calculating the correct current_value.
-    # We only add it if there's a positive value to be realized.
+    # Adds the current market value of holdings as the final positive cash
+    # flow. The caller calculates the correct current_value. Adds it only when
+    # a positive value is to be realized.
     if current_value is not None and current_value > 0:
         cash_flows.append((current_date, current_value))
 
