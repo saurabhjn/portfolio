@@ -8,7 +8,7 @@ import datetime
 
 
 class Currency(Enum):
-    """Enumeration for supported currencies."""
+    """Lists the supported currencies."""
 
     USD = "USD"
     INR = "INR"
@@ -17,7 +17,7 @@ class Currency(Enum):
 
 
 class ExpenseCategory(Enum):
-    """Enumeration for expense categories."""
+    """Lists the expense categories."""
 
     LIVING = "Living"
     EDUCATION = "Education"
@@ -28,7 +28,7 @@ class ExpenseCategory(Enum):
 
 
 class RecurrencePeriod(Enum):
-    """Enumeration for recurrence periods."""
+    """Lists the recurrence periods."""
 
     NONE = "None"
     MONTHLY = "Monthly"
@@ -38,7 +38,7 @@ class RecurrencePeriod(Enum):
 
 @dataclass
 class Investment:
-    """A data class representing a financial investment."""
+    """Represents a financial investment."""
 
     investment_name: str
     ticker: str
@@ -49,7 +49,7 @@ class Investment:
 
 @dataclass
 class Sale:
-    """A sale against a specific buy lot (Transaction). A lot may have many sales."""
+    """Stores a sale for a buy lot (Transaction). A lot may have many sales."""
 
     sell_date: Optional[datetime.date] = None
     sell_quantity: Optional[Decimal] = None
@@ -59,7 +59,7 @@ class Sale:
 
 @dataclass
 class Transaction:
-    """A buy lot plus any sales realized from it and any dividend/gain entry."""
+    """Stores a buy lot, its realized sales, and any dividend/gain entry."""
 
     buy_date: Optional[datetime.date] = None
     buy_quantity: Optional[Decimal] = None
@@ -72,7 +72,7 @@ class Transaction:
 
 @dataclass
 class Expense:
-    """A data class representing a future or recurring expense."""
+    """Represents a future or recurring expense."""
 
     name: str
     amount: Decimal
@@ -86,7 +86,7 @@ class Expense:
 
 class _InvestmentJSONEncoder(json.JSONEncoder):
     """
-    Custom JSON encoder to handle Decimal, Enum, and datetime.date types for serialization.
+    Encodes Decimal, Enum, and datetime.date values to JSON.
     """
 
     def default(self, o):
@@ -103,7 +103,7 @@ def save_investments_to_json(filepath: str, investments: List[Investment]):
     """Saves a list of Investment objects to a JSON file."""
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
-        # Convert list of dataclass objects to list of dicts for serialization
+        # Converts the list of dataclass objects to dicts for serialization
         list_of_dicts = [asdict(inv) for inv in investments]
         json.dump(list_of_dicts, f, cls=_InvestmentJSONEncoder, indent=4)
 
@@ -114,7 +114,7 @@ def load_investments_from_json(filepath: str) -> List[Investment]:
         with open(filepath, "r", encoding="utf-8") as f:
             data = json.load(f)
 
-        # Reconstruct Investment objects from the loaded data
+        # Reconstructs Investment objects from loaded data
         return [
             Investment(
                 investment_name=item["investment_name"],
@@ -134,7 +134,7 @@ def load_investments_from_json(filepath: str) -> List[Investment]:
             for item in data
         ]
     except FileNotFoundError:
-        # If the file doesn't exist, it's not an error; just return an empty list.
+        # Returns an empty list if the file does not exist.
         return []
 
 
@@ -144,7 +144,7 @@ def save_transactions_to_json(
     """Saves a dictionary of lists of Transaction objects to a JSON file."""
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
-        # Convert dict of lists of dataclass objects to dict of lists of dicts
+        # Converts the dict of dataclass lists to a dict of dict lists
         serializable_data = {}
         for inv_name, transactions in transactions_data.items():
             serializable_data[inv_name] = [asdict(tx) for tx in transactions]
@@ -299,7 +299,7 @@ def calculate_transaction_totals(transactions: List[Transaction]) -> Dict[str, D
                 total_buy_amount += tx.buy_quantity * tx.buy_rate
                 net_buy_amount += (tx.buy_quantity - sold_qty_from_lot) * tx.buy_rate
             else:
-                # Flat payment/addition to purchase value
+                # Adds a flat payment to purchase value
                 total_buy_amount += tx.buy_rate
                 net_buy_amount += tx.buy_rate
 
@@ -309,7 +309,7 @@ def calculate_transaction_totals(transactions: List[Transaction]) -> Dict[str, D
                     total_sell_quantity += sale.sell_quantity
                     total_sell_amount += sale.sell_quantity * sale.sell_rate
                 else:
-                    # Flat payout/return of capital
+                    # Applies a flat capital payout
                     total_sell_amount += sale.sell_rate
                     net_buy_amount -= sale.sell_rate
             if sale.gain_from_sale is not None:
