@@ -48,7 +48,7 @@ def get_current_rate(ticker: str, force_refresh: bool = False) -> Optional[Decim
     if not ticker:
         return None
 
-    # Check if it's a mutual fund scheme code (6-digit number)
+    # Checks whether it is a 6-digit mutual fund scheme code
     if ticker.isdigit() and len(ticker) == 6:
         try:
             url = f"https://api.mfapi.in/mf/{ticker}/latest"
@@ -88,7 +88,7 @@ def get_historical_rate(ticker: str, date: datetime.date) -> Optional[Decimal]:
             response.raise_for_status()
             data = response.json()
             if data.get("data"):
-                # Data is sorted by date descending, find the closest date <= requested date
+                # Data is sorted descending by date; finds closest date <= requested date
                 for entry in data["data"]:
                     # Expected format: "02-02-2026"
                     entry_date = datetime.datetime.strptime(entry["date"], "%d-%m-%Y").date()
@@ -100,13 +100,13 @@ def get_historical_rate(ticker: str, date: datetime.date) -> Optional[Decimal]:
     else:
         try:
             stock = yf.Ticker(ticker)
-            # Fetch data around the date
+            # Fetches data near the date
             start_date = date - datetime.timedelta(days=7)
             end_date = date + datetime.timedelta(days=1)
             # auto_adjust=False returns the close of the day, without later dividends subtracted.
             hist = stock.history(start=start_date.isoformat(), end=end_date.isoformat(), auto_adjust=False)
             if not hist.empty:
-                # Get the last available close price on or before the date
+                # Gets last available close price on or before the date
                 rate = Decimal(str(hist['Close'].iloc[-1]))
         except Exception as e:
             print(f"Historical yfinance failed for {ticker}: {e}")
@@ -121,7 +121,7 @@ def get_historical_rate(ticker: str, date: datetime.date) -> Optional[Decimal]:
 
 def get_historical_usd_to_inr_rate(date: datetime.date) -> Optional[Decimal]:
     """
-    Fetches the USD to INR conversion rate for a specific date.
+    Fetches the USD to ₹ conversion rate for a specific date.
     Results are cached permanently.
     """
     date_str = date.isoformat()
@@ -129,14 +129,14 @@ def get_historical_usd_to_inr_rate(date: datetime.date) -> Optional[Decimal]:
 
     # For historical rates, if it's in the cache, it's permanent.
     if ticker in rate_cache:
-        # The rate for a past date never changes, so we can ignore the timestamp.
+        # Past rates never change, so the timestamp is ignored.
         print(f"Permanent cache hit for {ticker}. Returning cached rate.")
         return rate_cache[ticker][1]
 
     print(f"Cache miss for {ticker}. Fetching from source.")
     rate = None
     try:
-        # Using frankfurter.app for free historical rates
+        # Uses frankfurter.app for free historical rates
         url = f"https://api.frankfurter.app/{date_str}?from=USD&to=INR"
         response = requests.get(url, timeout=10)
         response.raise_for_status()
@@ -149,14 +149,14 @@ def get_historical_usd_to_inr_rate(date: datetime.date) -> Optional[Decimal]:
         print(f"frankfurter.app failed for {ticker}: {e}")
         rate = None
 
-    # If we got a new rate, update cache and return it
+    # Updates cache and returns the new rate if found
     if rate is not None:
-        # Store with current timestamp, but we'll ignore it on subsequent reads
+        # Stores the current timestamp, which later reads ignore
         rate_cache[ticker] = (datetime.datetime.now(), rate)
         save_rate_cache(RATE_CACHE_FILE, rate_cache)
         return rate
 
-    # If API failed and no cache ever existed, return None
+    # Returns None if API failed and cache is empty
     return None
 
 
@@ -176,7 +176,7 @@ def get_exchange_rates(base_currency: str = "USD") -> dict:
 
 
 def get_usd_to_inr_rate() -> Optional[Decimal]:
-    """Fetches the latest USD to INR conversion rate."""
+    """Fetches the latest USD to ₹ conversion rate."""
     rates = get_exchange_rates("USD")
     return rates.get("INR")
 
