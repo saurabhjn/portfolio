@@ -7,7 +7,7 @@ from cryptography.fernet import Fernet
 import base64
 
 def derive_key(password: str, salt: bytes) -> bytes:
-    """Derive encryption key from password using PBKDF2."""
+    """Derives encryption key from password with PBKDF2."""
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
         length=32,
@@ -18,7 +18,7 @@ def derive_key(password: str, salt: bytes) -> bytes:
     return base64.urlsafe_b64encode(kdf.derive(password.encode()))
 
 def encrypt_data(data: dict, password: str) -> dict:
-    """Encrypt JSON data with password."""
+    """Encrypts JSON with password."""
     salt = os.urandom(16)
     key = derive_key(password, salt)
     f = Fernet(key)
@@ -29,7 +29,7 @@ def encrypt_data(data: dict, password: str) -> dict:
     }
 
 def decrypt_data(encrypted_dict: dict, password: str) -> dict:
-    """Decrypt JSON data with password. Raises exception if wrong password."""
+    """Decrypts JSON data with password. Raises error if password is wrong."""
     salt = base64.b64decode(encrypted_dict['salt'])
     key = derive_key(password, salt)
     f = Fernet(key)
