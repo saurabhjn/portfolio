@@ -14,21 +14,21 @@ ENCRYPTED_TRANSACTIONS_FILE = os.path.join(DATA_DIR, "transactions.enc")
 
 def migrate():
     if not os.path.exists(DATA_FILE) or not os.path.exists(TRANSACTIONS_FILE):
-        print("No existing data files found. Nothing to migrate.")
+        print("Data files do not exist. Migration is not needed.")
         return
     
     if os.path.exists(ENCRYPTED_DATA_FILE) or os.path.exists(ENCRYPTED_TRANSACTIONS_FILE):
-        print("Encrypted files already exist. Aborting to prevent overwrite.")
+        print("Encrypted files exist. The script will not overwrite them.")
         return
     
     password = getpass.getpass("Enter password to encrypt data: ")
     confirm = getpass.getpass("Confirm password: ")
     
     if password != confirm:
-        print("Passwords don't match!")
+        print("Passwords don't match.")
         return
     
-    # Backup existing files
+    # Backs up the files
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     backup_inv = f"{DATA_FILE}.backup_{timestamp}"
     backup_trans = f"{TRANSACTIONS_FILE}.backup_{timestamp}"
@@ -50,10 +50,10 @@ def migrate():
     with open(ENCRYPTED_TRANSACTIONS_FILE, 'w') as f:
         json.dump(encrypt_data(trans_data, password), f)
     
-    print(f"\nData encrypted successfully!")
+    print(f"\nData is encrypted.")
     print(f"Created: {ENCRYPTED_DATA_FILE}")
     print(f"Created: {ENCRYPTED_TRANSACTIONS_FILE}")
-    print(f"\nBackup files saved. You can delete them after verifying encryption works.")
+    print(f"\nBackup files are saved. You can delete them after verifying encryption.")
 
 if __name__ == "__main__":
     migrate()
