@@ -534,7 +534,7 @@ def generate_portfolio_timeline(
 
 
 def prepare_chart_data(snapshots: List[PortfolioSnapshot], usd_to_inr_rate: Decimal) -> Dict:
-    """Prepare data for Chart.js visualization."""
+    """Prepare data for Chart.js visualisation."""
     
     chart_data = {
         'total_value': [],

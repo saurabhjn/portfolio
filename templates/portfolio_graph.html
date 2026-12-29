@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const chartData = {{ chart_data | tojson }};
     
     if (!chartData || !chartData.total_value || !chartData.invested_amount) {
-        document.getElementById('chartInfo').textContent = 'No chart data available';
+        document.getElementById('chartInfo').textContent = 'No chart data is available.';
         return;
     }
     
@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', function() {
         `Showing ${totalValueData.length} data points`;
     
     if (totalValueData.length === 0) {
-        document.getElementById('chartInfo').textContent = 'No data points to display';
+        document.getElementById('chartInfo').textContent = 'No data points to display.';
         return;
     }
     

@@ -248,7 +248,7 @@
 </div>
 {% else %}
 <div class="alert alert-info" role="alert">
-    You do not have investments yet. <a href="{{ url_for('add_investment') }}" class="alert-link">Add one now.</a>
+    No investments added yet. <a href="{{ url_for('add_investment') }}" class="alert-link">Add one now.</a>
 </div>
 {% endif %}
 
@@ -271,7 +271,7 @@
         vertical-align: middle;
     }
 
-    /* Mobile optimizations */
+    /* Mobile optimisations */
     #investments-table th,
     #investments-table td {
         white-space: nowrap;
@@ -312,7 +312,7 @@
             padding: 0.15rem 0.3rem;
         }
 
-        /* Mobile toggle behavior */
+        /* Mobile toggle behaviour */
         #investments-table.show-all-cols .d-none {
             display: table-cell !important;
         }

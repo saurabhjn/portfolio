@@ -61,7 +61,7 @@ def calculate_xirr_from_cash_flows(
         return None
 
     try:
-        # Calculates XIRR; pyxirr returns float Converts Decimals to float for
+        # Calculates XIRR; pyxirr returns float. Converts Decimals to float for
         # compatibility
         float_values = [float(v) for v in values]
         result = pyxirr_calc(dates, float_values)
@@ -91,7 +91,7 @@ def calculate_investment_xirr(
 
     # Adds the current market value of holdings as the final positive cash
     # flow. The caller calculates the correct current_value. Adds it only when
-    # a positive value is to be realized.
+    # a positive value is to be realised.
     if current_value is not None and current_value > 0:
         cash_flows.append((current_date, current_value))
 

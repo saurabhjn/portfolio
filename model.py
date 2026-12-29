@@ -59,7 +59,7 @@ class Sale:
 
 @dataclass
 class Transaction:
-    """Stores a buy lot, its realized sales, and any dividend/gain entry."""
+    """Stores a buy lot, its realised sales, and any dividend/gain entry."""
 
     buy_date: Optional[datetime.date] = None
     buy_quantity: Optional[Decimal] = None
@@ -103,7 +103,7 @@ def save_investments_to_json(filepath: str, investments: List[Investment]):
     """Saves a list of Investment objects to a JSON file."""
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
-        # Converts the list of dataclass objects to dicts for serialization
+        # Converts the list of dataclass objects to dicts for serialisation
         list_of_dicts = [asdict(inv) for inv in investments]
         json.dump(list_of_dicts, f, cls=_InvestmentJSONEncoder, indent=4)
 

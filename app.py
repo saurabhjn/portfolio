@@ -882,7 +882,7 @@ def edit_transaction(investment_name, transaction_index):
         transaction_to_edit.gain_date = form.gain_date.data
         transaction_to_edit.gain_amount = form.gain_amount.data
 
-        # buy_rate may have changed; refresh realized gains on each quantity sale.
+        # buy_rate may have changed; refresh realised gains on each quantity sale.
         for sale in transaction_to_edit.sales:
             if (
                 sale.sell_quantity is not None
