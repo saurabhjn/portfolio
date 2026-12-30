@@ -1553,4 +1553,5 @@ if __name__ == "__main__":
     if not os.path.exists(DATA_FILE):
         open(DATA_FILE, 'a').close()
     if not os.path.exists(TRANSACTIONS_FILE):
-        app.run(debug=True)
+        open(TRANSACTIONS_FILE, 'a').close()
+    app.run(debug=True)
